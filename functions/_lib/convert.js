@@ -171,6 +171,78 @@ export async function fetchSubscription(url, userAgent) {
 }
 
 /**
+ * Remove filtered-out node names from preserved Clash/Sing-box proxy groups
+ * so generated configs do not reference non-existent proxies/outbounds.
+ */
+function pruneRemovedNodesFromMeta(meta, removedNames) {
+  if (!meta || typeof meta !== 'object' || removedNames.size === 0) return;
+
+  if (Array.isArray(meta.proxyGroups)) {
+    for (const g of meta.proxyGroups) {
+      if (!g || !Array.isArray(g.proxies)) continue;
+      const next = g.proxies.filter(name => !removedNames.has(name));
+      g.proxies = next.length > 0 ? next : ['DIRECT'];
+    }
+  }
+
+  if (Array.isArray(meta.groups)) {
+    for (const g of meta.groups) {
+      if (!g || !Array.isArray(g.outbounds)) continue;
+      const next = g.outbounds.filter(tag => !removedNames.has(tag));
+      g.outbounds = next.length > 0 ? next : ['direct'];
+      if (g.default && removedNames.has(g.default)) {
+        g.default = g.outbounds[0] || 'direct';
+      }
+    }
+  }
+}
+
+/**
+ * Check whether a parsed node matches the configured protocol filter.
+ * VLESS is subdivided into mutually exclusive categories:
+ * - vless-ws:      VLESS over WebSocket (regardless of TLS)
+ * - vless-xhttp:   VLESS over XHTTP (regardless of TLS/Reality)
+ * - vless-tls:     VLESS with TLS (excluding ws/xhttp transports)
+ * - vless-reality: VLESS with Reality (excluding ws/xhttp transports)
+ */
+function matchesProtocolFilter(node, filter) {
+  if (!node || !node.type) return false;
+  const nodeType = String(node.type).toLowerCase();
+  const tls = node.tls ? String(node.tls).toLowerCase() : 'none';
+  const network = node.network ? String(node.network).toLowerCase() : 'tcp';
+
+  switch (filter) {
+    case 'vless-tls':
+      return nodeType === 'vless' && tls === 'tls' && network !== 'ws' && network !== 'xhttp';
+    case 'vless-reality':
+      return nodeType === 'vless' && tls === 'reality' && network !== 'ws' && network !== 'xhttp';
+    case 'vless-xhttp':
+      return nodeType === 'vless' && network === 'xhttp';
+    case 'vless-ws':
+      return nodeType === 'vless' && network === 'ws';
+    default:
+      return nodeType === filter;
+  }
+}
+
+/**
+ * Normalize protocol filter input (array or comma-separated string) into a
+ * deduplicated array of lowercase filter keys.
+ */
+function normalizeProtocolFilters(raw) {
+  if (!raw) return [];
+  const list = Array.isArray(raw)
+    ? raw
+    : (typeof raw === 'string' ? raw.split(',') : []);
+  return Array.from(new Set(
+    list
+      .filter(p => typeof p === 'string')
+      .map(p => p.trim().toLowerCase())
+      .filter(Boolean)
+  ));
+}
+
+/**
  * Convert subscription content from one format to another.
  * @param {string} content - Raw subscription content
  * @param {string} targetFormat - Target output format
@@ -179,10 +251,30 @@ export async function fetchSubscription(url, userAgent) {
  */
 export function convertSubscription(content, targetFormat, options = {}) {
   // Auto-detect and parse source format
-  const { nodes, format: sourceFormat, meta } = parseSubscription(content);
+  let { nodes, format: sourceFormat, meta } = parseSubscription(content);
 
   if (nodes.length === 0) {
     throw new Error(`No proxy nodes found in subscription (detected format: ${sourceFormat})`);
+  }
+
+  const filters = normalizeProtocolFilters(options.protocolFilter);
+  if (filters.length > 0) {
+    const removedNames = new Set();
+    const filteredNodes = [];
+    for (const node of nodes) {
+      if (filters.some(filter => matchesProtocolFilter(node, filter))) {
+        filteredNodes.push(node);
+      } else if (node && node.name) {
+        removedNames.add(node.name);
+      }
+    }
+
+    if (filteredNodes.length === 0) {
+      throw new Error(`No proxy nodes found matching protocols "${filters.join(', ')}" (detected format: ${sourceFormat}, total nodes: ${nodes.length})`);
+    }
+
+    pruneRemovedNodesFromMeta(meta, removedNames);
+    nodes = filteredNodes;
   }
 
   // Generate target format, threading the source config (rules / proxy groups /
@@ -230,7 +322,10 @@ export async function processSubscriptionRequest(kv, path) {
   // Convert
   let result;
   try {
-    result = convertSubscription(sourceContent, link.targetFormat, { name: link.name });
+    result = convertSubscription(sourceContent, link.targetFormat, {
+      name: link.name,
+      protocolFilter: link.protocolFilter || [],
+    });
   } catch (e) {
     return { error: 500, message: `Conversion failed: ${e.message}` };
   }

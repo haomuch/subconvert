@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SubConvert - 代理订阅转换</title>
   <meta name="description" content="自托管的代理订阅转换工具，支持 Clash/Sing-box/V2Ray 等格式互转">
-  <link rel="stylesheet" href="/style.css?v=20260805e">
+  <link rel="stylesheet" href="/style.css?v=20261224c">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔄</text></svg>">
 </head>
 <body>
@@ -43,6 +43,34 @@
 
           <div class="form-row">
             <div class="form-group">
+              <label for="protocolFilterBtn">协议过滤</label>
+              <div class="multi-select" id="protocolFilterWrap">
+                <button type="button" class="multi-select-trigger" id="protocolFilterBtn" aria-haspopup="listbox" aria-expanded="false">
+                  <span class="multi-select-text" id="protocolFilterText">全部协议（不过滤）</span>
+                  <svg class="multi-select-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div class="multi-select-menu" id="protocolFilterMenu" role="listbox" aria-multiselectable="true" hidden>
+                  <div class="multi-select-header">
+                    <span>可多选，留空表示不过滤</span>
+                    <button type="button" class="multi-select-clear" id="protocolFilterClear">清空</button>
+                  </div>
+                  <div class="multi-select-options">
+                    <label class="multi-select-option"><input type="checkbox" name="protocolFilter" value="ss"><span>SS (Shadowsocks)</span></label>
+                    <label class="multi-select-option"><input type="checkbox" name="protocolFilter" value="vmess"><span>VMess</span></label>
+                    <label class="multi-select-option"><input type="checkbox" name="protocolFilter" value="vless-tls"><span>VLESS-TLS</span></label>
+                    <label class="multi-select-option"><input type="checkbox" name="protocolFilter" value="vless-reality"><span>VLESS-Reality</span></label>
+                    <label class="multi-select-option"><input type="checkbox" name="protocolFilter" value="vless-xhttp"><span>VLESS-XHTTP</span></label>
+                    <label class="multi-select-option"><input type="checkbox" name="protocolFilter" value="vless-ws"><span>VLESS-WS</span></label>
+                    <label class="multi-select-option"><input type="checkbox" name="protocolFilter" value="trojan"><span>Trojan</span></label>
+                    <label class="multi-select-option"><input type="checkbox" name="protocolFilter" value="hysteria2"><span>Hysteria2</span></label>
+                    <label class="multi-select-option"><input type="checkbox" name="protocolFilter" value="tuic"><span>TUIC</span></label>
+                    <label class="multi-select-option"><input type="checkbox" name="protocolFilter" value="anytls"><span>AnyTLS</span></label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
               <label for="targetFormat">目标格式 <span class="required">*</span></label>
               <select id="targetFormat" name="targetFormat" required>
                 <option value="base64">V2Ray (Base64)</option>
@@ -52,13 +80,13 @@
               </select>
             </div>
 
-              <div class="form-group">
-                <label for="customPath">自定义路径</label>
-                <div class="path-input-wrapper">
-                  <span class="path-prefix">/sub/</span>
-                  <input type="text" id="customPath" name="customPath" placeholder="仅限英文/数字/连字符/下划线（留空自动生成）" autocomplete="off">
-                </div>
+            <div class="form-group form-group-wide">
+              <label for="customPath">自定义路径</label>
+              <div class="path-input-wrapper">
+                <span class="path-prefix">/sub/</span>
+                <input type="text" id="customPath" name="customPath" placeholder="仅限英文/数字/连字符/下划线（留空自动生成）" autocomplete="off">
               </div>
+            </div>
           </div>
 
           <button type="submit" class="btn btn-primary" id="btnSubmit">
@@ -162,6 +190,6 @@
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <script src="/app.js?v=20260805f"></script>
+  <script src="/app.js?v=20261224c"></script>
 </body>
 </html>

@@ -16,6 +16,19 @@ const FORMAT_LABELS = {
   plain: 'Plain',
 };
 
+const PROTOCOL_LABELS = {
+  ss: 'SS',
+  vmess: 'VMess',
+  'vless-tls': 'VLESS-TLS',
+  'vless-reality': 'VLESS-Reality',
+  'vless-xhttp': 'VLESS-XHTTP',
+  'vless-ws': 'VLESS-WS',
+  trojan: 'Trojan',
+  hysteria2: 'Hysteria2',
+  tuic: 'TUIC',
+  anytls: 'AnyTLS',
+};
+
 const AUTH_KEY = 'subconvert_access_password';
 let currentPassword = localStorage.getItem(AUTH_KEY) || sessionStorage.getItem(AUTH_KEY) || '';
 
@@ -259,10 +272,92 @@ function setLoading(loading) {
   btn.querySelector('.btn-loading').hidden = !loading;
 }
 
+function getSelectedProtocols() {
+  return Array.from($$('#protocolFilterMenu input[name="protocolFilter"]:checked'))
+    .map(el => el.value);
+}
+
+function updateProtocolFilterText() {
+  const textEl = $('#protocolFilterText');
+  const selected = getSelectedProtocols();
+  if (selected.length === 0) {
+    textEl.textContent = '全部协议（不过滤）';
+  } else if (selected.length <= 2) {
+    textEl.textContent = selected.map(p => PROTOCOL_LABELS[p] || p).join(', ');
+  } else {
+    const labels = selected.map(p => PROTOCOL_LABELS[p] || p);
+    textEl.textContent = `已选 ${selected.length} 项：${labels.join(', ')}`;
+  }
+}
+
+function closeProtocolFilterMenu() {
+  const wrap = $('#protocolFilterWrap');
+  const menu = $('#protocolFilterMenu');
+  const btn = $('#protocolFilterBtn');
+  if (!wrap || !menu || !btn) return;
+  wrap.classList.remove('open');
+  menu.hidden = true;
+  btn.setAttribute('aria-expanded', 'false');
+}
+
+function clearProtocolFilters() {
+  $$('#protocolFilterMenu input[name="protocolFilter"]').forEach(el => {
+    el.checked = false;
+  });
+  updateProtocolFilterText();
+}
+
+function initProtocolFilter() {
+  const wrap = $('#protocolFilterWrap');
+  const btn = $('#protocolFilterBtn');
+  const menu = $('#protocolFilterMenu');
+  const clearBtn = $('#protocolFilterClear');
+  if (!wrap || !btn || !menu) return;
+
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = wrap.classList.contains('open');
+    if (isOpen) {
+      closeProtocolFilterMenu();
+    } else {
+      wrap.classList.add('open');
+      menu.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+    }
+  });
+
+  menu.addEventListener('click', (e) => {
+    e.stopPropagation();
+  });
+
+  menu.addEventListener('change', () => {
+    updateProtocolFilterText();
+  });
+
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      clearProtocolFilters();
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!wrap.contains(e.target)) {
+      closeProtocolFilterMenu();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeProtocolFilterMenu();
+    }
+  });
+}
+
 async function handleSubmit(e) {
   e.preventDefault();
 
   const sourceUrl = $('#sourceUrl').value.trim();
+  const protocolFilter = getSelectedProtocols();
   const targetFormat = $('#targetFormat').value;
   const customPath = $('#customPath').value.trim();
 
@@ -278,11 +373,13 @@ async function handleSubmit(e) {
 
   setLoading(true);
   try {
-    const result = await apiCreateLink({ sourceUrl, targetFormat, customPath });
+    const result = await apiCreateLink({ sourceUrl, protocolFilter, targetFormat, customPath });
     toast(`转换链接已创建：${result.subscriptionUrl}`, 'success');
 
     // Reset form
     $('#convertForm').reset();
+    clearProtocolFilters();
+    closeProtocolFilterMenu();
 
     // Optimistic: immediately add the new link to the table
     addLinkToTable(result);
@@ -377,13 +474,25 @@ function renderLinks(links, { merge = false } = {}) {
   updateCount();
 }
 
+function normalizeProtocolList(value) {
+  if (Array.isArray(value)) return value.filter(Boolean);
+  if (typeof value === 'string' && value.trim()) {
+    return value.split(',').map(s => s.trim()).filter(Boolean);
+  }
+  return [];
+}
+
 function buildRowInner(link) {
+  const protocols = normalizeProtocolList(link.protocolFilter);
+  const protocolBadge = protocols.length > 0
+    ? `<div class="cell-protocols">${protocols.map(p => `<span class="cell-protocol" title="仅保留 ${escapeHtml(PROTOCOL_LABELS[p] || p)} 协议">${escapeHtml(PROTOCOL_LABELS[p] || p)}</span>`).join('')}</div>`
+    : '';
   return `
     <td>
       <div class="cell-name"><a class="cell-path-link" href="${escapeHtml(link.subscriptionUrl)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(link.subscriptionUrl)}">${escapeHtml(link.customPath)}</a></div>
     </td>
     <td class="cell-url" title="${escapeHtml(link.sourceUrl)}">${escapeHtml(link.sourceUrl)}</td>
-    <td><span class="cell-format">${escapeHtml(FORMAT_LABELS[link.targetFormat] || link.targetFormat)}</span></td>
+    <td><div class="cell-format-group"><span class="cell-format">${escapeHtml(FORMAT_LABELS[link.targetFormat] || link.targetFormat)}</span>${protocolBadge}</div></td>
     <td>
       <div class="cell-actions">
         <button class="btn-icon" data-action="copy" data-url="${escapeHtml(link.subscriptionUrl)}" title="复制订阅链接">
@@ -521,6 +630,7 @@ function formatDate(timestamp) {
 // ─── Init ─────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', async () => {
+  initProtocolFilter();
   $('#convertForm').addEventListener('submit', handleSubmit);
   $('#authForm').addEventListener('submit', handleAuthSubmit);
   $('#btnLogout').addEventListener('click', handleLogout);

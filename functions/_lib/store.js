@@ -91,10 +91,15 @@ export async function createLink(kv, link) {
   }
 
   const now = Date.now();
+  const protocolFilter = Array.isArray(link.protocolFilter)
+    ? link.protocolFilter
+    : (link.protocolFilter ? [link.protocolFilter] : []);
+
   const record = {
     id: link.id || link.customPath,
     sourceUrl: link.sourceUrl,
     targetFormat: link.targetFormat,
+    protocolFilter,
     customPath: link.customPath,
     name: link.name || '',
     userAgent: link.userAgent || '',

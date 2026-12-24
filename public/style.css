@@ -107,6 +107,10 @@ body {
   overflow: hidden;
 }
 
+.create-card {
+  overflow: visible;
+}
+
 .card-header {
   padding: 20px 24px;
   border-bottom: 1px solid var(--border);
@@ -145,7 +149,12 @@ body {
 }
 
 .form-row .form-group {
-  min-width: 200px;
+  min-width: 180px;
+}
+
+.form-row .form-group-wide {
+  flex: 1.5;
+  min-width: 240px;
 }
 
 label {
@@ -214,6 +223,134 @@ input::placeholder {
 
 .path-input-wrapper input:focus {
   box-shadow: none;
+}
+
+/* Multi-select dropdown */
+.multi-select {
+  position: relative;
+  width: 100%;
+}
+
+.multi-select-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font);
+  font-size: 14px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  text-align: left;
+  min-height: 44px;
+}
+
+.multi-select-trigger:hover {
+  border-color: var(--text-muted);
+}
+
+.multi-select-trigger:focus,
+.multi-select.open .multi-select-trigger {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+}
+
+.multi-select-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.multi-select-arrow {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  transition: transform 0.15s;
+}
+
+.multi-select.open .multi-select-arrow {
+  transform: rotate(180deg);
+}
+
+.multi-select-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  z-index: 200;
+  overflow: hidden;
+}
+
+.multi-select-menu[hidden] {
+  display: none !important;
+}
+
+.multi-select-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--bg-hover);
+  border-bottom: 1px solid var(--border);
+}
+
+.multi-select-clear {
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0;
+}
+
+.multi-select-clear:hover {
+  text-decoration: underline;
+}
+
+.multi-select-options {
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+
+.multi-select-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.1s;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.multi-select-option:hover {
+  background: var(--bg-hover);
+}
+
+.multi-select-option input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 /* Buttons */
@@ -368,6 +505,21 @@ input::placeholder {
   font-size: 12px;
 }
 
+.cell-format-group {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.cell-protocols {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  max-width: 140px;
+}
+
 .cell-format {
   display: inline-block;
   padding: 3px 8px;
@@ -378,6 +530,19 @@ input::placeholder {
   color: var(--primary);
   text-align: center;
   max-width: 96px;
+}
+
+.cell-protocol {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--success-light);
+  color: var(--success);
+  text-align: center;
+  max-width: 112px;
+  white-space: nowrap;
 }
 
 .cell-path-link {
@@ -426,7 +591,7 @@ input::placeholder {
 .links-table th:nth-child(3),
 .links-table td:nth-child(3) {
   text-align: center;
-  width: 76px;
+  width: 136px;
 }
 
 /* Empty State */

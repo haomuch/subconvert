@@ -5,6 +5,7 @@
  *   {
  *     "sourceUrl": "https://example.com/sub",      // required
  *     "targetFormat": "clash",                       // required: clash | singbox | base64 | plain
+ *     "protocolFilter": ["vless-reality", "trojan"], // optional array (or string): ss | vmess | vless-tls | vless-reality | vless-xhttp | vless-ws | trojan | hysteria2 | tuic | anytls
  *     "customPath": "my-sub",                        // optional, auto-generated if omitted
  *     "name": "My Subscription"                      // optional display name
  *   }
@@ -27,6 +28,18 @@ import { json, error, handleCORS } from '../_lib/response.js';
 import { authenticate } from '../_lib/auth.js';
 
 const VALID_FORMATS = ['clash', 'singbox', 'base64', 'plain'];
+const VALID_PROTOCOLS = [
+  'ss',
+  'vmess',
+  'vless-tls',
+  'vless-reality',
+  'vless-xhttp',
+  'vless-ws',
+  'trojan',
+  'hysteria2',
+  'tuic',
+  'anytls',
+];
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -54,7 +67,7 @@ export async function onRequestPost(context) {
     return error('Invalid JSON body');
   }
 
-  const { sourceUrl, targetFormat, customPath, name, userAgent } = body;
+  const { sourceUrl, targetFormat, protocolFilter, customPath, name, userAgent } = body;
 
   // Validate required fields
   if (!sourceUrl || typeof sourceUrl !== 'string') {
@@ -92,6 +105,23 @@ export async function onRequestPost(context) {
     return error(`targetFormat must be one of: ${VALID_FORMATS.join(', ')}`);
   }
 
+  // Validate optional protocol filter (supports array or comma-separated string)
+  const rawFilters = Array.isArray(protocolFilter)
+    ? protocolFilter
+    : (typeof protocolFilter === 'string' && protocolFilter.trim()
+      ? protocolFilter.split(',')
+      : []);
+  const normalizedProtocols = Array.from(new Set(
+    rawFilters
+      .filter(p => typeof p === 'string')
+      .map(p => p.trim().toLowerCase())
+      .filter(Boolean)
+  ));
+  const invalidProtocol = normalizedProtocols.find(p => !VALID_PROTOCOLS.includes(p));
+  if (invalidProtocol) {
+    return error(`Invalid protocolFilter "${invalidProtocol}". Must be one of: ${VALID_PROTOCOLS.join(', ')}`, 400);
+  }
+
   // Sanitize and validate custom path
   const rawPath = customPath ? String(customPath).trim() : '';
   let path = rawPath ? sanitizePath(rawPath) : generateId(8);
@@ -122,6 +152,7 @@ export async function onRequestPost(context) {
     link = await createLink(env.SUBCONVERT_KV, {
       sourceUrl,
       targetFormat,
+      protocolFilter: normalizedProtocols,
       customPath: path,
       name: name || '',
       userAgent: userAgent || '',
